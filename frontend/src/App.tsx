@@ -4,6 +4,7 @@ import { Toaster } from 'react-hot-toast'
 import { AnimatePresence } from 'framer-motion'
 import AppShell from './components/ui/AppShell'
 import PageLoader from './components/ui/PageLoader'
+import ProtectedRoute from './components/ui/ProtectedRoute'
 
 // Lazy-loaded pages for code splitting
 const Dashboard  = lazy(() => import('./pages/Dashboard'))
@@ -12,6 +13,8 @@ const Simulator  = lazy(() => import('./pages/Simulator'))
 const Backtest   = lazy(() => import('./pages/Backtest'))
 const Learn      = lazy(() => import('./pages/Learn'))
 const Settings   = lazy(() => import('./pages/Settings'))
+const Login      = lazy(() => import('./pages/Login'))
+const Signup     = lazy(() => import('./pages/Signup'))
 
 export default function App() {
   return (
@@ -31,21 +34,30 @@ export default function App() {
           error:   { iconTheme: { primary: '#ff3d57', secondary: '#04060f' } },
         }}
       />
-      <AppShell>
-        <Suspense fallback={<PageLoader />}>
-          <AnimatePresence mode="wait">
-            <Routes>
-              <Route path="/"          element={<Navigate to="/dashboard" replace />} />
-              <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/analyze"   element={<Analyze />} />
-              <Route path="/simulate"  element={<Simulator />} />
-              <Route path="/backtest"  element={<Backtest />} />
-              <Route path="/learn"     element={<Learn />} />
-              <Route path="/settings"  element={<Settings />} />
-            </Routes>
-          </AnimatePresence>
-        </Suspense>
-      </AppShell>
+      <Suspense fallback={<PageLoader />}>
+        <AnimatePresence mode="wait">
+          <Routes>
+            {/* Public auth pages — no AppShell */}
+            <Route path="/login"  element={<Login  />} />
+            <Route path="/signup" element={<Signup />} />
+
+            {/* Protected app routes — wrapped in AppShell */}
+            <Route path="/*" element={
+              <AppShell>
+                <Routes>
+                  <Route path="/"          element={<Navigate to="/dashboard" replace />} />
+                  <Route path="/dashboard" element={<Dashboard />} />
+                  <Route path="/analyze"   element={<Analyze />} />
+                  <Route path="/simulate"  element={<ProtectedRoute><Simulator /></ProtectedRoute>} />
+                  <Route path="/backtest"  element={<Backtest />} />
+                  <Route path="/learn"     element={<Learn />} />
+                  <Route path="/settings"  element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+                </Routes>
+              </AppShell>
+            } />
+          </Routes>
+        </AnimatePresence>
+      </Suspense>
     </BrowserRouter>
   )
 }

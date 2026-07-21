@@ -1,12 +1,13 @@
 /**
  * PredictionCard.tsx — LSTM 5-day forecast + model breakdown card
  */
-import React from 'react'
-import { motion } from 'framer-motion'
+import React, { useState } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
 import { AreaChart, Area, ResponsiveContainer, Tooltip } from 'recharts'
-import type { AISignal } from '../../services/api'
+import { api, type AISignal } from '../../services/api'
 import { fmtPrice, fmtPct } from '../../services/formatters'
-import { Cpu, TrendingUp, TrendingDown } from 'lucide-react'
+import { Cpu, TrendingUp, TrendingDown, Sparkles, Loader2 } from 'lucide-react'
+import toast from 'react-hot-toast'
 
 interface PredictionCardProps {
   signal:  AISignal | null
@@ -14,6 +15,23 @@ interface PredictionCardProps {
 }
 
 export default function PredictionCard({ signal, loading = false }: PredictionCardProps) {
+  const [explanation, setExplanation] = useState<string>('')
+  const [explaining, setExplaining] = useState(false)
+
+  const explain = async () => {
+    if (!signal) return
+    setExplaining(true)
+    setExplanation('')
+    try {
+      const { data } = await api.get<{ explanation: string }>(`/api/explain/${signal.symbol}`)
+      setExplanation(data.explanation)
+    } catch (e: any) {
+      toast.error(e.message || 'Could not fetch explanation')
+    } finally {
+      setExplaining(false)
+    }
+  }
+
   if (loading || !signal) {
     return (
       <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -69,13 +87,50 @@ export default function PredictionCard({ signal, loading = false }: PredictionCa
       </div>
 
       {/* Model votes */}
-      <div style={{ padding: '10px 16px 14px', display: 'flex', gap: 8 }}>
+      <div style={{ padding: '10px 16px 8px', display: 'flex', gap: 8 }}>
         {([['LSTM', signal.lstm_vote], ['XGBoost', signal.xgb_vote], ['Prophet', signal.prophet_vote]] as [string, AISignal['signal']][]).map(([m, v]) => (
           <div key={m} style={{ flex: 1, background: 'rgba(255,255,255,0.03)', borderRadius: 8, padding: '7px 6px', textAlign: 'center' }}>
             <div style={{ fontSize: 8, color: 'var(--text-tertiary)', marginBottom: 3, fontWeight: 600 }}>{m}</div>
             <div style={{ fontSize: 10, fontWeight: 800, color: v === 'BUY' ? '#00e676' : v === 'SELL' ? '#ff3d57' : '#ffd600' }}>{v}</div>
           </div>
         ))}
+      </div>
+
+      {/* 🧠 LLM Explain — Groq-powered plain-English explanation */}
+      <div style={{ padding: '4px 16px 14px' }}>
+        <button
+          onClick={explain}
+          disabled={explaining}
+          style={{
+            width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+            padding: '9px 12px', borderRadius: 10, cursor: explaining ? 'wait' : 'pointer',
+            background: 'linear-gradient(135deg, rgba(168,85,247,0.15), rgba(0,176,255,0.15))',
+            border: '1px solid rgba(168,85,247,0.35)',
+            color: '#f1f5f9', fontSize: 11, fontWeight: 700, letterSpacing: 0.2,
+          }}
+        >
+          {explaining ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} color="#a855f7" />}
+          {explaining ? 'Thinking…' : 'Explain this signal (AI)'}
+        </button>
+
+        <AnimatePresence>
+          {explanation && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              style={{
+                marginTop: 10, padding: 12, borderRadius: 10,
+                background: 'rgba(168,85,247,0.06)',
+                border: '1px solid rgba(168,85,247,0.2)',
+                fontSize: 11.5, lineHeight: 1.55, color: '#e2e8f0',
+                whiteSpace: 'pre-wrap',
+              }}
+            >
+              {explanation}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </motion.div>
   )

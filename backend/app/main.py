@@ -7,7 +7,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 import logging
 
-from app.api.routes import market, signals, predict, backtest, simulator, learn
+from app.api.routes import market, signals, predict, backtest, simulator, learn, explain, auth
 from app.api.websocket import router as ws_router
 from app.utils.config import settings
 from app.utils.logger import get_logger
@@ -47,6 +47,8 @@ app.include_router(predict.router,   prefix="/api",           tags=["Predictions
 app.include_router(backtest.router,  prefix="/api",           tags=["Backtesting"])
 app.include_router(simulator.router, prefix="/api/simulator", tags=["Simulator"])
 app.include_router(learn.router,     prefix="/api/learn",     tags=["Learning"])
+app.include_router(explain.router,   prefix="/api",           tags=["LLM Explain"])
+app.include_router(auth.router,      prefix="/api/auth",      tags=["Auth"])
 app.include_router(ws_router,                                  tags=["WebSocket"])
 
 

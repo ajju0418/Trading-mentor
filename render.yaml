@@ -1,0 +1,23 @@
+# ── Render.com blueprint (one-click deploy) ─────────────
+# Push to GitHub, then: https://dashboard.render.com/blueprints → New Blueprint Instance
+services:
+  - type: web
+    name: trademe-backend
+    runtime: python
+    plan: free
+    region: singapore                # closest to India for low latency
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+      - key: SECRET_KEY
+        generateValue: true          # Render auto-generates a secure secret
+      - key: GROQ_API_KEY
+        sync: false                  # set manually in dashboard
+      - key: CORS_ORIGINS
+        value: "https://trademe.vercel.app,http://localhost:5173"
+      - key: ACCESS_TOKEN_EXPIRE_MINUTES
+        value: "1440"

@@ -1,9 +1,11 @@
 /**
  * useLivePrice.ts
  * ─────────────────────────────────────────────────────────────
- * React 18 custom hook — mock WebSocket live price feed.
+ * React 18 custom hook — REAL live price feed.
+ * Connects to the backend WebSocket (which proxies Binance for crypto),
+ * consuming real 24h stats when present. Falls back to a local GBM
+ * simulation if the backend/feed is unavailable, and auto-reconnects.
  * Uses useDeferredValue so rapid updates never block the UI thread.
- * Simulates realistic bid/ask spreads, volume ticks, and % change.
  */
 
 import {
